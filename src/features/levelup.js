@@ -25,12 +25,28 @@ export function gainXp(amount) {
 // ─── Level-up panel ──────────────────────────────────────────────────────────
 export function triggerLevelUp() {
   state.paused = true;
-  const choices = buildChoices();
-  const cards   = document.getElementById('upgradeCards');
+  renderChoices(buildChoices());
+  showPanel('levelUp');
+}
+
+// 치트코드(0512) 입력 시 엑스칼리버를 카드에 강제 삽입
+export function forceExcaliburChoice() {
+  const p = state.player;
+  const ex = buildExcaliburChoice(p);
+  if (!ex) return; // 이미 최대 레벨이면 무시
+
+  const others = buildNormalPool(p)
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 2);
+  renderChoices([ex, ...others].sort(() => Math.random() - 0.5));
+}
+
+function renderChoices(choices) {
+  const cards = document.getElementById('upgradeCards');
   cards.innerHTML = '';
 
   choices.forEach(u => {
-    const card   = document.createElement('div');
+    const card = document.createElement('div');
     const isExcalibur = u.icon === '⚔️';
     card.className = isExcalibur ? 'upgradeCard excalibur-card' : 'upgradeCard';
     card.innerHTML = `<div class="uc-icon">${u.icon}</div><div class="uc-name">${u.name}</div><div class="uc-desc">${u.desc}</div>`;
@@ -42,8 +58,6 @@ export function triggerLevelUp() {
     };
     cards.appendChild(card);
   });
-
-  showPanel('levelUp');
 }
 
 function buildChoices() {

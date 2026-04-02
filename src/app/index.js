@@ -16,6 +16,7 @@ import { updateSpawner }                    from '../features/spawner.js';
 import { showPanel }       from '../widgets/overlay.js';
 import { updateHpUI, updateXpUI, updateKillUI, updateTimerUI, updateLevelUI, updateWeaponUI } from '../widgets/ui.js';
 import { drawMinimap }     from '../widgets/minimap.js';
+import { forceExcaliburChoice } from '../features/levelup.js';
 
 // ─── Game loop ───────────────────────────────────────────────────────────────
 let frameId  = null;
@@ -45,13 +46,13 @@ function update(dt) {
 
   updateTimerUI(state.elapsed);
 
-  // Player movement
+  // Player movement (e.code 기반으로 한영 전환 무관하게 작동)
   const p  = state.player;
   let dx = 0, dy = 0;
-  if (state.keys['ArrowUp']    || state.keys['w'] || state.keys['W']) dy -= 1;
-  if (state.keys['ArrowDown']  || state.keys['s'] || state.keys['S']) dy += 1;
-  if (state.keys['ArrowLeft']  || state.keys['a'] || state.keys['A']) dx -= 1;
-  if (state.keys['ArrowRight'] || state.keys['d'] || state.keys['D']) dx += 1;
+  if (state.keys['ArrowUp']    || state.keys['KeyW']) dy -= 1;
+  if (state.keys['ArrowDown']  || state.keys['KeyS']) dy += 1;
+  if (state.keys['ArrowLeft']  || state.keys['KeyA']) dx -= 1;
+  if (state.keys['ArrowRight'] || state.keys['KeyD']) dx += 1;
 
   if (dx !== 0 || dy !== 0) {
     const len = Math.hypot(dx, dy);
@@ -172,8 +173,24 @@ export function startGame() {
 }
 
 // ─── Input ───────────────────────────────────────────────────────────────────
-document.addEventListener('keydown', e => { state.keys[e.key] = true; });
-document.addEventListener('keyup',   e => { state.keys[e.key] = false; });
+// e.code: 물리 키 위치 기반 → 한영 전환(ㅈㅁㄴㅇ) 무관하게 WASD 인식
+const CHEAT = '0512';
+let cheatBuf = '';
+
+document.addEventListener('keydown', e => {
+  state.keys[e.code] = true;   // KeyW, KeyA, KeyS, KeyD, ArrowUp ...
+
+  // 치트코드 버퍼 추적 — 레벨업 창이 열린 상태에서만 발동
+  cheatBuf = (cheatBuf + e.key).slice(-CHEAT.length);
+  if (cheatBuf === CHEAT) {
+    const overlay = document.getElementById('levelUpOverlay');
+    if (overlay && !overlay.classList.contains('hidden')) {
+      forceExcaliburChoice();
+    }
+    cheatBuf = '';
+  }
+});
+document.addEventListener('keyup', e => { state.keys[e.code] = false; });
 
 // 우클릭 컨텍스트 메뉴 / 포커스 손실 시 키 상태 초기화 (방향 고착 버그 방지)
 document.addEventListener('contextmenu', () => { state.keys = {}; });
