@@ -9,13 +9,17 @@ export function createGem(x, y, val) {
 
 export function updateGems(dt) {
   const p = state.player;
+  // 레벨에 따라 흡수 범위 증가 (Lv5에서 최대, 이후 고정)
+  const levelBonus = Math.min(p.level - 1, 4) * 50;
+  const magnetR    = p.magnetR + levelBonus;
+
   for (let i = state.gems.length - 1; i >= 0; i--) {
     const g = state.gems[i];
     const d = dist(p, g);
 
     // Magnetic pull
-    if (d < p.magnetR) {
-      const speed = 200 + (p.magnetR - d) * 3;
+    if (d < magnetR) {
+      const speed = 200 + (magnetR - d) * 3;
       const ang   = Math.atan2(p.y - g.y, p.x - g.x);
       g.x += Math.cos(ang) * speed * dt;
       g.y += Math.sin(ang) * speed * dt;
