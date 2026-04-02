@@ -237,6 +237,20 @@
     .upgradeCard .uc-name { color: #ffd700; font-weight: 700; font-size: 13px; margin-bottom: 6px; }
     .upgradeCard .uc-desc { color: #8899bb; font-size: 11px; line-height: 1.5; }
 
+    /* 엑스칼리버 전용 카드 */
+    .upgradeCard.excalibur-card {
+      border-color: #ffd700;
+      background: linear-gradient(160deg, #1a1200, #2a1f00);
+      box-shadow: 0 0 24px rgba(255,215,0,0.4), inset 0 1px 0 rgba(255,215,0,0.15);
+      animation: excaliburPulse 1.5s ease-in-out infinite alternate;
+    }
+    @keyframes excaliburPulse {
+      from { box-shadow: 0 0 16px rgba(255,215,0,0.3); }
+      to   { box-shadow: 0 0 36px rgba(255,215,0,0.7), 0 0 60px rgba(255,200,0,0.2); }
+    }
+    .upgradeCard.excalibur-card .uc-name { color: #ffe566; font-size: 14px; }
+    .upgradeCard.excalibur-card .uc-icon { font-size: 44px; }
+
     /* Game-over / win panels */
     .result-panel h1 { font-size: 38px; font-weight: 900; margin-bottom: 6px; }
     .result-panel .stat-row {

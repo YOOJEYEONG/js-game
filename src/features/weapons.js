@@ -143,6 +143,41 @@ const FIRE = {
       if (!e.dead && dist(p, e) < r) hitEnemy(e, dmg);
     });
   },
+
+  excalibur(p, dt) {
+    const lv = p.weapons.excalibur;
+    p.excaliburCd = (p.excaliburCd || 0) - dt;
+    const cd = Math.max(1.5, 3.0 - (lv - 1) * 0.3);
+    if (p.excaliburCd > 0) return;
+    p.excaliburCd = cd;
+
+    const dmg = 150 + lv * 80;
+    const r   = 200 + lv * 30;
+
+    // 광역 피해
+    [...state.enemies].forEach(e => {
+      if (!e.dead && dist(p, e) < r) hitEnemy(e, dmg);
+    });
+
+    // 시각 효과: 황금빛 충격파
+    p.excaliburAnim = { t: 0.5, r };
+    // 파티클 방사
+    for (let i = 0; i < 24; i++) {
+      const a  = (Math.PI * 2 / 24) * i;
+      const pr = r * (0.6 + Math.random() * 0.4);
+      createParticle(
+        p.x + Math.cos(a) * pr,
+        p.y + Math.sin(a) * pr,
+        '#ffd700', 8 + Math.random() * 6, 0.5 + Math.random() * 0.3
+      );
+    }
+    for (let i = 0; i < 12; i++) {
+      createParticle(
+        p.x + rnd(-40, 40), p.y + rnd(-40, 40),
+        '#ffffff', 6 + Math.random() * 4, 0.4
+      );
+    }
+  },
 };
 
 // ─── Public API ──────────────────────────────────────────────────────────────
@@ -182,6 +217,34 @@ export function renderWeaponEffects() {
     ctx.beginPath();
     ctx.arc(p.x, p.y, 80, p.whipAnim.dir - 0.8, p.whipAnim.dir + 0.8);
     ctx.stroke();
+    ctx.restore();
+  }
+
+  // Excalibur shockwave
+  if (p.excaliburAnim && p.excaliburAnim.t > 0) {
+    p.excaliburAnim.t -= 0.016;
+    const progress = 1 - p.excaliburAnim.t / 0.5;
+    const alpha    = Math.max(0, 1 - progress * 1.6);
+    const radius   = p.excaliburAnim.r * (0.3 + progress * 0.7);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    // 외곽 충격파 원
+    ctx.strokeStyle = '#ffd700';
+    ctx.lineWidth   = 6 - progress * 4;
+    ctx.shadowColor = '#ffd700';
+    ctx.shadowBlur  = 40;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+    ctx.stroke();
+    // 내부 빛 채움
+    const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, radius);
+    grad.addColorStop(0,   `rgba(255,255,200,${alpha * 0.25})`);
+    grad.addColorStop(0.6, `rgba(255,215,0,${alpha * 0.08})`);
+    grad.addColorStop(1,   'rgba(255,215,0,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 }

@@ -175,6 +175,13 @@ export function startGame() {
 document.addEventListener('keydown', e => { state.keys[e.key] = true; });
 document.addEventListener('keyup',   e => { state.keys[e.key] = false; });
 
+// 우클릭 컨텍스트 메뉴 / 포커스 손실 시 키 상태 초기화 (방향 고착 버그 방지)
+document.addEventListener('contextmenu', () => { state.keys = {}; });
+window.addEventListener('blur',          () => { state.keys = {}; });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) state.keys = {};
+});
+
 // Expose to HTML onclick handlers
 window.startGame = startGame;
 

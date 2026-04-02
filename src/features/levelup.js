@@ -31,8 +31,9 @@ export function triggerLevelUp() {
 
   choices.forEach(u => {
     const card   = document.createElement('div');
-    card.className = 'upgradeCard';
-    card.innerHTML = `<div class="icon">${u.icon}</div><div class="name">${u.name}</div><div class="desc">${u.desc}</div>`;
+    const isExcalibur = u.icon === '⚔️';
+    card.className = isExcalibur ? 'upgradeCard excalibur-card' : 'upgradeCard';
+    card.innerHTML = `<div class="uc-icon">${u.icon}</div><div class="uc-name">${u.name}</div><div class="uc-desc">${u.desc}</div>`;
     card.onclick = () => {
       u.apply(state.player);
       updateWeaponUI();
@@ -49,8 +50,46 @@ function buildChoices() {
   const p    = state.player;
   const pool = [];
 
-  // Upgrades for owned weapons
-  ALL_WEAPONS.forEach(wid => {
+  // 엑스칼리버: 1% 확률로 등장 (미보유 + 슬롯 여유 있을 때)
+  const excaliburChoice = buildExcaliburChoice(p);
+  if (excaliburChoice && Math.random() < 0.01) {
+    // 1% 당첨 시 나머지 2장과 함께 강제 포함
+    const others = buildNormalPool(p).sort(() => Math.random() - 0.5).slice(0, 2);
+    return [excaliburChoice, ...others].sort(() => Math.random() - 0.5);
+  }
+
+  buildNormalPool(p).forEach(u => pool.push(u));
+
+  return pool.sort(() => Math.random() - 0.5).slice(0, 3);
+}
+
+function buildExcaliburChoice(p) {
+  const lv = p.weapons['excalibur'] || 0;
+  const meta = WEAPON_META['excalibur'];
+  if (lv === 0 && Object.keys(p.weapons).length < 6) {
+    return {
+      icon: '⚔️',
+      name: '★ 엑스칼리버 습득 ★',
+      desc: weaponUpgradeDesc('excalibur', 1),
+      apply: p => { p.weapons['excalibur'] = 1; },
+    };
+  }
+  if (lv > 0 && lv < meta.maxLevel) {
+    return {
+      icon: '⚔️',
+      name: `★ 엑스칼리버 강화 Lv${lv + 1} ★`,
+      desc: weaponUpgradeDesc('excalibur', lv + 1),
+      apply: p => { p.weapons['excalibur'] = lv + 1; },
+    };
+  }
+  return null;
+}
+
+function buildNormalPool(p) {
+  const pool = [];
+
+  // Upgrades for owned weapons (excalibur은 별도 처리)
+  ALL_WEAPONS.filter(wid => wid !== 'excalibur').forEach(wid => {
     const lv = p.weapons[wid] || 0;
     if (lv > 0 && lv < WEAPON_META[wid].maxLevel) {
       const meta = WEAPON_META[wid];
@@ -63,9 +102,9 @@ function buildChoices() {
     }
   });
 
-  // New weapons (cap at 6 slots)
+  // New weapons (cap at 6 slots, excalibur 제외)
   if (Object.keys(p.weapons).length < 6) {
-    ALL_WEAPONS.forEach(wid => {
+    ALL_WEAPONS.filter(wid => wid !== 'excalibur').forEach(wid => {
       if (!p.weapons[wid]) {
         const meta = WEAPON_META[wid];
         pool.push({
@@ -81,7 +120,7 @@ function buildChoices() {
   // Stat upgrades
   STAT_UPGRADES.forEach(u => pool.push({ ...u }));
 
-  return pool.sort(() => Math.random() - 0.5).slice(0, 3);
+  return pool;
 }
 
 const STAT_UPGRADES = [
